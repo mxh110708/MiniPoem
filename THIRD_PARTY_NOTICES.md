@@ -1,6 +1,11 @@
-# 来源及权利边界
+# 第三方来源与许可
 
-保留课程仓库随附的 [Apache License 2.0](LICENSE)，没有另行选择许可证。原项目 fyv587/Poems-Generation。独立基线筛选了核心脚本，重新编写说明、忽略规则与依赖清单。保留原代码中的说明。课程版在上游基础上调整了训练及生成入口。
+## MiniMind
 
-- [MiniMind / jingyaogong](https://github.com/jingyaogong/minimind/tree/561979c7e34ed48bce320598952d892dce33ccd6) 为同期比对版本，精确分叉点未知。模型、分词器、加载器等沿用上游。原许可证与上游文件一致。
-- [Chinese-Poems](https://huggingface.co/datasets/larryvrh/Chinese-Poems) 和 [MiniMind 数据](https://www.modelscope.cn/datasets/gongjy/minimind_dataset) 为报告列出的来源。各资源遵循各自条款。本仓库不授予外部语料、训练产物和课程材料的再分发权。
+本项目基于 [jingyaogong / MiniMind](https://github.com/jingyaogong/minimind) 开发，保留原项目随附的 [Apache License 2.0](LICENSE)。模型架构、Tokenizer、数据加载器和训练框架源自 MiniMind。[同期源码](https://github.com/jingyaogong/minimind/tree/561979c7e34ed48bce320598952d892dce33ccd6) 可供参考，确切分叉点未记录。
+
+MiniPoem 延续 fyv587 与 mxh110708 共同开发的版本。改动涉及预训练的批次采样、LoRA 训练记录与路径、适配器加载校验、古诗推理入口和依赖清理。
+
+## 语料与权重
+
+古诗来源为 [larryvrh / Chinese-Poems](https://huggingface.co/datasets/larryvrh/Chinese-Poems)，通用语料参考 [gongjy / MiniMind Dataset](https://www.modelscope.cn/datasets/gongjy/minimind_dataset)。外部数据与模型适用各自的使用和分发条件。此仓库不分发训练集、基座权重或 LoRA 适配器。

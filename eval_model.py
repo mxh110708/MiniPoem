@@ -1,10 +1,10 @@
 # MiniPoem maintenance: support external checkpoint paths and restricted loading.
 import argparse
 import random
+import warnings
 from pathlib import Path
 
 import torch
-import warnings
 import numpy as np
 from transformers import AutoTokenizer, AutoModelForCausalLM, TextStreamer
 from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
@@ -35,61 +35,14 @@ def init_model(args):
         transformers_model_path = './MiniMind2'
         tokenizer = AutoTokenizer.from_pretrained(transformers_model_path)
         model = AutoModelForCausalLM.from_pretrained(transformers_model_path, trust_remote_code=True)
-    print(f'MiniMind模型参数量: {sum(p.numel() for p in model.parameters() if p.requires_grad) / 1e6:.2f}M(illion)')
+    print(f'模型总参数量 {sum(p.numel() for p in model.parameters()):,}')
     return model.eval().to(args.device), tokenizer
 
 
 def get_prompt_datas(args):
     if args.model_mode == 0:
-        # pretrain模型的接龙能力（无法对话）
-        prompt_datas = [
-            '马克思主义基本原理',
-            '人类大脑的主要功能',
-            '万有引力原理是',
-            '世界上最高的山峰是',
-            '二氧化碳在空气中',
-            '地球上最大的动物有',
-            '杭州市的美食有'
-        ]
-    else:
-        if args.lora_name == 'None':
-            # 通用对话问题
-            prompt_datas = [
-                '请介绍一下自己。',
-                '你更擅长哪一个学科？',
-                '鲁迅的《狂人日记》是如何批判封建礼教的？',
-                '我咳嗽已经持续了两周，需要去医院检查吗？',
-                '详细的介绍光速的物理概念。',
-                '推荐一些杭州的特色美食吧。',
-                '请为我讲解“大语言模型”这个概念。',
-                '如何理解ChatGPT？',
-                'Introduce the history of the United States, please.'
-            ]
-        else:
-            # 特定领域问题
-            lora_prompt_datas = {
-                'lora_identity': [
-                    "你是ChatGPT吧。",
-                    "你叫什么名字？",
-                    "你和openai是什么关系？"
-                ],
-                'lora_medical': [
-                    '我最近经常感到头晕，可能是什么原因？',
-                    '我咳嗽已经持续了两周，需要去医院检查吗？',
-                    '服用抗生素时需要注意哪些事项？',
-                    '体检报告中显示胆固醇偏高，我该怎么办？',
-                    '孕妇在饮食上需要注意什么？',
-                    '老年人如何预防骨质疏松？',
-                    '我最近总是感到焦虑，应该怎么缓解？',
-                    '如果有人突然晕倒，应该如何急救？'
-                ],
-                "minipoem":[
-                    "飞花令:床前明月光",
-                ]
-            }
-            prompt_datas = lora_prompt_datas[args.lora_name]
-
-    return prompt_datas
+        return ["清风吹过白云间"]
+    return ["飞花令:清风吹过白云间", "用秋字创作一首古诗"]
 
 
 # 设置可复现的随机种子
@@ -104,7 +57,7 @@ def setup_seed(seed):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Chat with MiniMind")
+    parser = argparse.ArgumentParser(description="MiniPoem 本地生成")
     parser.add_argument('--lora_name', default='None', type=str)
     parser.add_argument('--out_dir', default='out', type=str)
     parser.add_argument('--temperature', default=0.85, type=float)
@@ -130,14 +83,13 @@ def main():
     model, tokenizer = init_model(args)
 
     prompts = get_prompt_datas(args)
-    test_mode = int(input('[0] 自动测试\n[1] 手动输入\n'))
+    test_mode = int(input('[0] 生成示例\n[1] 手动输入\n'))
     streamer = TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
 
     messages = []
-    for idx, prompt in enumerate(prompts if test_mode == 0 else iter(lambda: input('👶: '), '')):
+    for idx, prompt in enumerate(prompts if test_mode == 0 else iter(lambda: input('输入 > '), '')):
         setup_seed(random.randint(0, 2048))
-        # setup_seed(2025)  # 如需固定每次输出则换成【固定】的随机种子
-        if test_mode == 0: print(f'👶: {prompt}')
+        if test_mode == 0: print(f'输入 > {prompt}')
 
         messages = messages[-args.history_cnt:] if args.history_cnt else []
         messages.append({"role": "user", "content": prompt})
@@ -154,7 +106,7 @@ def main():
             truncation=True
         ).to(args.device)
 
-        print('🤖️: ', end='')
+        print('输出 > ', end='')
         generated_ids = model.generate(
             inputs["input_ids"],
             max_new_tokens=args.max_seq_len,

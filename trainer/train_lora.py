@@ -1,3 +1,4 @@
+# MiniPoem: adapt training paths, gradient scaling and loss tracking.
 import os
 import sys
 
@@ -15,10 +16,10 @@ from torch import optim, nn
 import torch.distributed as dist
 from contextlib import nullcontext
 from torch.utils.data import DataLoader, DistributedSampler
-from transformers import AutoTokenizer, AutoModelForCausalLM
+from transformers import AutoTokenizer
 from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
 from dataset.lm_dataset import SFTDataset
-from model.model_lora import load_lora, save_lora, apply_lora
+from model.model_lora import save_lora, apply_lora
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -121,7 +122,7 @@ def init_distributed_mode():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="MiniMind SFT with LoRA")
-    parser.add_argument("--out_dir", type=str, default="../minimind/out")
+    parser.add_argument("--out_dir", type=str, default="../out")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--learning_rate", type=float, default=1e-4)
@@ -141,8 +142,8 @@ if __name__ == "__main__":
     parser.add_argument('--num_hidden_layers', default=8, type=int)
     parser.add_argument('--max_seq_len', default=512, type=int)
     parser.add_argument('--use_moe', default=False, type=bool)
-    parser.add_argument("--data_path", type=str, default="../dataset/lora_medical.jsonl")
-    parser.add_argument("--lora_name", type=str, default="lora_medical", help="根据任务保存成lora_(英文/医学/心理...)")
+    parser.add_argument("--data_path", type=str, default="../dataset/lora_minipoem.jsonl")
+    parser.add_argument("--lora_name", type=str, default="minipoem", help="LoRA 权重文件名前缀")
     parser.add_argument("--logs_dir", type=str,default="None", help="choose a path to save logs(loss), default is None")
     args = parser.parse_args()
 

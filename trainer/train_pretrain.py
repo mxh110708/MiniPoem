@@ -1,3 +1,4 @@
+# MiniPoem: shuffle training samples and drop incomplete batches.
 import os
 import sys
 __package__ = "trainer"
