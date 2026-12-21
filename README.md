@@ -9,3 +9,29 @@ MiniPoem Original Project Baseline · 2025 年春季中山大学《人工智能�
 - 本仓库不含权重、语料、日志、课程报告及原展示界面。仅使用来源可信的本地权重。原始依赖请勿直接套用到新显卡。
 
 详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
+
+## 本地验证
+
+Windows、Python 3.11、RTX 5070 Ti Laptop 已验证。以下命令使用匹配该显卡的 CUDA 12.8 构建。CPU 用户可换用对应 PyTorch 安装源。
+
+```powershell
+conda create -n minipoem python=3.11 pip -y
+conda activate minipoem
+$env:PYTHONNOUSERSITE = '1'
+python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install -r requirements.txt
+python -m pip check
+python -m unittest discover -s tests -v
+```
+
+测试使用随机小模型与合成数据，无需下载权重。测试检查单步 KV 缓存一致性、监督目标和 LoRA 保存加载。
+
+如已取得可信且配套的原始权重，将环境变量 MINIPOEM_OUT 指向包含 full_sft_512.pth 和 lora/minipoem_512.pth 的目录。使用绝对路径即可，无需复制文件。
+
+```powershell
+python eval_model.py --out_dir "$env:MINIPOEM_OUT" --model_mode 1 --lora_name minipoem --max_seq_len 96
+```
+
+选 1 后输入“用秋字创作一首古诗”或“飞花令:清风吹过白云间”，空行退出。去掉 --lora_name minipoem 可运行全参 SFT 模型。换为 --model_mode 0 且不加适配器时需要 pretrain_512.pth。这里的 max_seq_len 控制生成上限。采样可能出现复读或不合格式，演示结果不能说明泛化水平。
+
+当前维护分支调整了本地模型路径解析与权重加载检查，未改动训练算法。仅验证默认原生权重入口，旧版可选 Transformers 目录加载涉及自定义代码，请勿用于不可信资源。

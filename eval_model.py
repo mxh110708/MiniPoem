@@ -1,20 +1,24 @@
+# MiniPoem maintenance: support external checkpoint paths and restricted loading.
 import argparse
 import random
+from pathlib import Path
+
+import torch
 import warnings
 import numpy as np
 from transformers import AutoTokenizer, AutoModelForCausalLM, TextStreamer
 from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
-from model.model_lora import *
+from model.model_lora import apply_lora, load_lora
 
 warnings.filterwarnings('ignore')
 
 
 def init_model(args):
-    tokenizer = AutoTokenizer.from_pretrained('./model/')
+    tokenizer = AutoTokenizer.from_pretrained(Path(__file__).resolve().parent / 'model', local_files_only=True)
     if args.load == 0:
         moe_path = '_moe' if args.use_moe else ''
         modes = {0: 'pretrain', 1: 'full_sft', 2: 'rlhf', 3: 'reason', 4: 'grpo'}
-        ckp = f'./{args.out_dir}/{modes[args.model_mode]}_{args.hidden_size}{moe_path}.pth'
+        ckp = Path(args.out_dir) / f'{modes[args.model_mode]}_{args.hidden_size}{moe_path}.pth'
 
         model = MiniMindForCausalLM(MiniMindConfig(
             hidden_size=args.hidden_size,
@@ -22,11 +26,11 @@ def init_model(args):
             use_moe=args.use_moe
         ))
 
-        model.load_state_dict(torch.load(ckp, map_location=args.device), strict=True)
+        model.load_state_dict(torch.load(ckp, map_location='cpu', weights_only=True), strict=True)
 
         if args.lora_name != 'None':
             apply_lora(model)
-            load_lora(model, f'./{args.out_dir}/lora/{args.lora_name}_{args.hidden_size}.pth')
+            load_lora(model, Path(args.out_dir) / 'lora' / f'{args.lora_name}_{args.hidden_size}.pth')
     else:
         transformers_model_path = './MiniMind2'
         tokenizer = AutoTokenizer.from_pretrained(transformers_model_path)
